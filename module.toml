@@ -1,0 +1,10 @@
+schema = 1
+id = "cache_management"
+name = "缓存清理"
+version = "0.1.0"
+license = "Apache-2.0"
+entry = "cube_plugin"
+sdk_abi = 1
+host_min_size = 260
+targets = ["p67-3.101.043"]
+capabilities = ["ui.cube.page_layout", "storage.scoped_files"]
