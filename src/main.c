@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "cube_scoped_files.h"
+#include "cube_cards.h"
 
 static const cube_host_v1 *host;
 static cube_fs_request req;
@@ -223,6 +224,16 @@ static int32_t render(uint32_t page, const cube_ui_v1 *u) {
            NULL, 0, CUBE_ROW_INFO);
     return 0;
   }
+  if (state == CONFIRM) {
+    req.offset = YES;
+    req.bytes = CANCEL;
+    copy(req.path, (const uint8_t *)"确认清理缓存和日志吗？\n删除后无法恢复");
+    if (!io(CUBE_FS_PROMPT))
+      return 0;
+    state = ERROR;
+    u->row(u->parent, "请更新 Core 后重试", NULL, 0, CUBE_ROW_INFO);
+    return 0;
+  }
   char buf[64], label[64];
   if (cleaned) {
     char *p =
@@ -242,16 +253,9 @@ static int32_t render(uint32_t page, const cube_ui_v1 *u) {
     u->row(u->parent, roots[i], partial & (1u << i) ? "未完整读取" : buf, 0,
            CUBE_ROW_INFO);
   }
-  if (state == CONFIRM) {
-    u->row(u->parent, "将删除缓存和日志，无法恢复", NULL, 0,
-           CUBE_ROW_INFO | CUBE_ROW_WRAP);
-    u->row(u->parent, "再次点击确认清理", NULL, YES, CUBE_ROW_LINK);
-    u->row(u->parent, "取消", NULL, CANCEL, CUBE_ROW_LINK);
-  } else {
-    if (total.count || folders)
-      u->row(u->parent, "开始清理", NULL, START, CUBE_ROW_LINK);
-    u->row(u->parent, "重新扫描", NULL, REFRESH, CUBE_ROW_LINK);
-  }
+  if (total.count || folders)
+    u->row(u->parent, "开始清理", NULL, START, CUBE_ROW_PRIMARY);
+  u->row(u->parent, "重新扫描", NULL, REFRESH, CUBE_ROW_LINK);
   return 0;
 }
 static int32_t event(uint32_t page, uint32_t action) {
@@ -266,6 +270,9 @@ static int32_t event(uint32_t page, uint32_t action) {
   } else if (state == READY && action == START && (total.count || folders))
     state = CONFIRM;
   else if (state == CONFIRM && action == YES) {
+    req.offset = YES;
+    if (io(CUBE_FS_CONSUME))
+      return -13;
     cleaned = 1;
     begin(CLEAN);
   } else if (state == CONFIRM && (action == CANCEL || action == CUBE_FS_STEP))
