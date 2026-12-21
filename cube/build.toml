@@ -1,6 +1,6 @@
 schema = 1
 source = "src/main.c"
-targets = ["p67-3.101.043"]
+targets = ["p67-3.101.043", "p67-4.103.053"]
 
 [icon]
 shared = "chaos"
